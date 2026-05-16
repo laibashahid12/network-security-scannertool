@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetSentinel — Network Security Scanner & Firewall Visualizer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg: #eef4fb;
+  --bg-deep: #dbeafe;
+  --panel: rgba(255, 255, 255, 0.88);
+  --panel2: rgba(248, 250, 252, 0.96);
+  --panel3: #f8fafc;
+
+  --border: rgba(37, 99, 235, 0.14);
+  --border-strong: rgba(37, 99, 235, 0.28);
+
+  --primary: #2563eb;
+  --primary2: #06b6d4;
+  --purple: #8b5cf6;
+  --dark: #0f172a;
+  --text: #1e293b;
+  --muted: #64748b;
+
+  --green: #16a34a;
+  --red: #dc2626;
+  --yellow: #ca8a04;
+  --blue: #0284c7;
+
+  --radius: 18px;
+  --shadow: 0 24px 70px rgba(15, 23, 42, 0.12);
+  --shadow-soft: 0 12px 35px rgba(15, 23, 42, 0.08);
+}
+
+body {
+  font-family: 'Rajdhani', sans-serif;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(circle at top left, rgba(37, 99, 235, 0.18), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(6, 182, 212, 0.18), transparent 32%),
+    linear-gradient(135deg, #f8fafc 0%, #e0f2fe 50%, #eef2ff 100%);
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1220px;
+  margin: 0 auto;
+  padding: 34px 22px 80px;
+}
+
+/* Header */
+header {
+  text-align: center;
+  margin-bottom: 34px;
+  animation: fadeDown .65s ease both;
+}
+
+@keyframes fadeDown {
+  from {
+    opacity: 0;
+    transform: translateY(-22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.logo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.logo-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  background: linear-gradient(135deg, var(--primary), var(--primary2));
+  color: white;
+  box-shadow: 0 18px 42px rgba(37, 99, 235, 0.26);
+}
+
+h1 {
+  font-family: 'Orbitron', monospace;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 900;
+  color: var(--dark);
+  letter-spacing: .02em;
+}
+
+.tagline {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .8rem;
+  color: var(--muted);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  margin-top: 5px;
+}
+
+/* Tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+  animation: fadeUp .65s .12s ease both;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tab {
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--muted);
+  font-family: 'Orbitron', monospace;
+  font-size: .74rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  cursor: pointer;
+  transition: all .22s ease;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.tab:hover {
+  border-color: var(--border-strong);
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.tab.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary2));
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 16px 38px rgba(37, 99, 235, 0.22);
+}
+
+/* Main Panel */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: 34px;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow);
+  animation: fadeUp .65s .22s ease both;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(90deg, var(--primary), var(--primary2), var(--purple));
+}
+
+.section {
+  display: none;
+}
+
+.section.active {
+  display: block;
+}
+
+/* Form */
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin-bottom: 22px;
+}
+
+.row-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+label {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .75rem;
+  color: var(--primary);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+input,
+select {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .9rem;
+  padding: 13px 15px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+  transform: translateY(-1px);
+}
+
+input::placeholder {
+  color: #94a3b8;
+}
+
+select option {
+  background: #ffffff;
+  color: var(--text);
+}
+
+/* Buttons */
+.btn {
+  padding: 13px 28px;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Orbitron', monospace;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  cursor: pointer;
+  transition: all .22s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary2));
+  color: white;
+  box-shadow: 0 16px 35px rgba(37, 99, 235, 0.22);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 20px 46px rgba(37, 99, 235, 0.28);
+}
+
+.btn-danger {
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  color: var(--red);
+}
+
+.btn-danger:hover {
+  background: var(--red);
+  color: white;
+}
+
+.btn-warn {
+  background: rgba(202, 138, 4, 0.08);
+  border: 1px solid rgba(202, 138, 4, 0.24);
+  color: var(--yellow);
+}
+
+.btn-warn:hover {
+  background: var(--yellow);
+  color: white;
+}
+
+.btn:active {
+  transform: translateY(0) scale(.98);
+}
+
+.btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+/* Hint Box */
+.hint {
+  background: rgba(239, 246, 255, 0.88);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  border-left: 5px solid var(--primary);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .78rem;
+  color: #475569;
+  margin-bottom: 22px;
+  line-height: 1.7;
+}
+
+.hint b {
+  color: var(--primary);
+}
+
+/* Status Bar */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .82rem;
+  color: var(--muted);
+  min-height: 30px;
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(37, 99, 235, 0.18);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Summary Cards */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.summary-card {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+}
+
+.summary-card .num {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.9rem;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+.summary-card .lbl {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .72rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* Table */
+.table-wrap {
+  margin-top: 28px;
+  overflow-x: auto;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: white;
+  box-shadow: var(--shadow-soft);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9rem;
+}
+
+thead {
+  background: #eff6ff;
+}
+
+th {
+  padding: 14px 15px;
+  text-align: left;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .72rem;
+  color: var(--primary);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+
+td {
+  padding: 13px 15px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  vertical-align: middle;
+  color: #334155;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tr:hover td {
+  background: #f8fafc;
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.badge-open {
+  background: rgba(22, 163, 74, 0.10);
+  color: var(--green);
+  border: 1px solid rgba(22, 163, 74, 0.22);
+}
+
+.badge-filtered {
+  background: rgba(202, 138, 4, 0.10);
+  color: var(--yellow);
+  border: 1px solid rgba(202, 138, 4, 0.24);
+}
+
+.badge-closed {
+  background: rgba(220, 38, 38, 0.10);
+  color: var(--red);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+.badge-high {
+  background: rgba(220, 38, 38, 0.10);
+  color: var(--red);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+.badge-medium {
+  background: rgba(202, 138, 4, 0.10);
+  color: var(--yellow);
+  border: 1px solid rgba(202, 138, 4, 0.24);
+}
+
+.badge-low {
+  background: rgba(2, 132, 199, 0.10);
+  color: var(--blue);
+  border: 1px solid rgba(2, 132, 199, 0.22);
+}
+
+.badge-allow {
+  background: rgba(22, 163, 74, 0.10);
+  color: var(--green);
+  border: 1px solid rgba(22, 163, 74, 0.22);
+}
+
+.badge-deny {
+  background: rgba(220, 38, 38, 0.10);
+  color: var(--red);
+  border: 1px solid rgba(220, 38, 38, 0.22);
+}
+
+/* Firewall Rules */
+.rule-list {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rule-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .84rem;
+  box-shadow: var(--shadow-soft);
+}
+
+.rule-priority {
+  color: var(--muted);
+  min-width: 28px;
+  font-weight: 700;
+}
+
+.rule-details {
+  flex: 1;
+  color: var(--text);
+}
+
+.rule-details span {
+  color: var(--muted);
+}
+
+.rule-del {
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  color: var(--red);
+  padding: 6px 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: .7rem;
+  transition: all .2s;
+}
+
+.rule-del:hover {
+  background: var(--red);
+  color: white;
+}
+
+/* Canvas */
+#flowCanvas {
+  width: 100%;
+  border-radius: 20px;
+  margin-top: 22px;
+  display: block;
+  background: #f8fafc;
+  box-shadow: var(--shadow-soft);
+}
+
+/* Empty / Error */
+.empty-state {
+  text-align: center;
+  padding: 52px 20px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .86rem;
+  color: var(--muted);
+}
+
+.empty-state .icon {
+  font-size: 2.6rem;
+  margin-bottom: 12px;
+  opacity: .55;
+}
+
+.error-box {
+  background: rgba(254, 226, 226, 0.82);
+  border: 1px solid rgba(220, 38, 38, 0.24);
+  border-left: 5px solid var(--red);
+  border-radius: 14px;
+  padding: 13px 16px;
+  font-family: 'Share Tech Mono', monospace;
+  font-size: .82rem;
+  color: #991b1b;
+  margin-top: 16px;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .row,
+  .row-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .panel {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .wrap {
+    padding: 24px 14px 60px;
+  }
+
+  .logo-row {
+    flex-direction: column;
+  }
+
+  .summary-row {
+    grid-template-columns: 1fr;
+  }
+
+  .rule-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  h1 {
+    text-align: center;
+  }
+}
+</style>
+
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">🛡️</div>
+      <h1>NetSentinel</h1>
+    </div>
+    <p class="tagline">Network Security Scanner &amp; Firewall Visualizer · Information Security A3</p>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('scanner')">📡 &nbsp;Port Scanner</button>
+    <button class="tab" onclick="switchTab('firewall')">🔥 &nbsp;Firewall Rules</button>
+    <button class="tab" onclick="switchTab('simulate')">⚡ &nbsp;Traffic Simulation</button>
+  </div>
+
+  <!-- Main Panel -->
+  <div class="panel">
+
+    <!-- Scanner Section -->
+    <div class="section active" id="tab-scanner">
+
+      <div class="hint">
+        <b>Windows Note:</b> TCP SYN and UDP scans require <b>Administrator</b> privileges + <b>Npcap</b> installed.
+        "TCP Full Connect" works without admin. For best results, right-click and <b>Run as Administrator</b>.
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Target IP / Hostname</label>
+          <input type="text" id="scanTarget" placeholder="e.g. 192.168.1.1 or scanme.nmap.org">
+        </div>
+
+        <div class="field">
+          <label>Scan Type</label>
+          <select id="scanType">
+            <option value="tcp_connect">TCP Full Connect (no admin)</option>
+            <option value="tcp_syn">TCP SYN Stealth (admin req.)</option>
+            <option value="udp">UDP Scan (admin req.)</option>
+            <option value="comprehensive">Comprehensive + Version</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Port Range</label>
+          <input type="text" id="portRange" value="1-1024" placeholder="e.g. 1-1024 or 22,80,443">
+        </div>
+
+        <div class="field" style="justify-content:flex-end;">
+          <button class="btn btn-primary" id="scanBtn" onclick="startScan()">▶ START SCAN</button>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="spinner" id="scanSpinner"></div>
+        <span id="scanStatus">Ready to scan.</span>
+      </div>
+
+      <div id="scanError"></div>
+      <div id="scanResults"></div>
+    </div>
+
+    <!-- Firewall Section -->
+    <div class="section" id="tab-firewall">
+
+      <div class="row row-3">
+        <div class="field">
+          <label>Action</label>
+          <select id="fwAction">
+            <option value="allow">✅ Allow</option>
+            <option value="deny">🚫 Deny</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>IP Address / Subnet</label>
+          <input type="text" id="fwIp" placeholder="e.g. 192.168.1.1 or *">
+        </div>
+
+        <div class="field">
+          <label>Port (leave blank = Any)</label>
+          <input type="text" id="fwPort" placeholder="e.g. 80 or Any">
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Protocol</label>
+          <select id="fwProtocol">
+            <option value="TCP">TCP</option>
+            <option value="UDP">UDP</option>
+            <option value="ANY">ANY</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Priority (lower = first)</label>
+          <input type="number" id="fwPriority" value="1" min="1">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="addRule()">+ ADD RULE</button>
+        <button class="btn btn-danger" onclick="clearRules()">✕ CLEAR ALL</button>
+      </div>
+
+      <div id="fwError"></div>
+      <div id="ruleList" class="rule-list"></div>
+    </div>
+
+    <!-- Simulation Section -->
+    <div class="section" id="tab-simulate">
+
+      <div class="hint">
+        <b>How it works:</b> Load your scan results then apply firewall rules to each port.
+        Rules are evaluated in <b>priority order</b> — first match wins.
+        Default verdict if no rule matches: <b style="color:var(--green)">ALLOW</b>.
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;">
+        <button class="btn btn-primary" onclick="runSimulation()">⚡ RUN SIMULATION</button>
+        <button class="btn btn-warn" onclick="loadScanIntoSim()">📥 LOAD SCAN RESULTS</button>
+      </div>
+
+      <div id="simError"></div>
+      <div id="simResults"></div>
+      <canvas id="flowCanvas" height="320" style="display:none;"></canvas>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5001';
+let lastScanResults = [];
+let simPackets = [];
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['scanner', 'firewall', 'simulate'][i] === tab);
+  });
+
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// Scanner
+async function startScan() {
+  const target = document.getElementById('scanTarget').value.trim();
+  const scan_type = document.getElementById('scanType').value;
+  const port_range = document.getElementById('portRange').value.trim();
+
+  clearEl('scanError');
+  clearEl('scanResults');
+
+  if (!target) {
+    showError('scanError', 'Target IP or hostname is required.');
+    return;
+  }
+
+  setScanning(true, 'Scanning ' + target + ' — this may take 30–90 seconds…');
+
+  try {
+    const res = await fetch(`${API}/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ target, scan_type, port_range })
+    });
+
+    const data = await res.json();
+
+    setScanning(false, '');
+
+    if (!res.ok || data.error) {
+      showError('scanError', '⚠ ' + data.error);
+      return;
+    }
+
+    lastScanResults = data.results;
+    renderScanResults(data);
+    setStatus(`✅ ${data.summary}`);
+
+  } catch (e) {
+    setScanning(false, '');
+    showError('scanError', '⚠ Cannot connect to Flask server. Make sure scanner_app.py is running on port 5001.');
+  }
+}
+
+function renderScanResults(data) {
+  const el = document.getElementById('scanResults');
+
+  if (!data.results.length) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🔍</div>${data.summary || 'No open ports found.'}</div>`;
+    return;
+  }
+
+  const open = data.results.filter(r => r.status === 'open').length;
+  const high = data.results.filter(r => r.risk === 'HIGH').length;
+  const medium = data.results.filter(r => r.risk === 'MEDIUM').length;
+
+  const rows = data.results.map(r => `
+    <tr>
+      <td>${r.ip}</td>
+      <td style="font-family:'Share Tech Mono',monospace">${r.port}</td>
+      <td>${r.protocol}</td>
+      <td>${r.service}</td>
+      <td><span class="badge badge-${r.status}">${r.status.toUpperCase()}</span></td>
+      <td><span class="badge badge-${r.risk.toLowerCase()}">${r.risk}</span></td>
+    </tr>
+  `).join('');
+
+  el.innerHTML = `
+    <div class="summary-row">
+      <div class="summary-card"><div class="num">${data.results.length}</div><div class="lbl">OPEN PORTS</div></div>
+      <div class="summary-card"><div class="num" style="color:var(--red)">${high}</div><div class="lbl">HIGH RISK</div></div>
+      <div class="summary-card"><div class="num" style="color:var(--yellow)">${medium}</div><div class="lbl">MEDIUM RISK</div></div>
+      <div class="summary-card"><div class="num" style="color:var(--blue)">${data.resolved_ip}</div><div class="lbl">RESOLVED IP</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>IP</th>
+            <th>Port</th>
+            <th>Protocol</th>
+            <th>Service</th>
+            <th>Status</th>
+            <th>Risk</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function setScanning(on, msg) {
+  document.getElementById('scanSpinner').style.display = on ? 'block' : 'none';
+  document.getElementById('scanBtn').disabled = on;
+  if (msg) setStatus(msg);
+}
+
+function setStatus(msg) {
+  document.getElementById('scanStatus').textContent = msg;
+}
+
+// Firewall Rules
+async function addRule() {
+  const action = document.getElementById('fwAction').value;
+  const ip = document.getElementById('fwIp').value.trim();
+  const port = document.getElementById('fwPort').value.trim();
+  const protocol = document.getElementById('fwProtocol').value;
+  const priority = document.getElementById('fwPriority').value;
+
+  clearEl('fwError');
+
+  if (!ip) {
+    showError('fwError', '⚠ IP address is required. Use * for any.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/firewall/rules`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ip, port, protocol, priority })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || data.error) {
+      showError('fwError', '⚠ ' + data.error);
+      return;
+    }
+
+    renderRules(data.rules);
+
+    document.getElementById('fwIp').value = '';
+    document.getElementById('fwPort').value = '';
+
+  } catch (e) {
+    showError('fwError', '⚠ Cannot connect to Flask server.');
+  }
+}
+
+async function clearRules() {
+  try {
+    await fetch(`${API}/firewall/rules`, { method: 'DELETE' });
+    renderRules([]);
+  } catch (e) {
+    showError('fwError', '⚠ Cannot connect to Flask server.');
+  }
+}
+
+async function deleteRule(id) {
+  try {
+    const res = await fetch(`${API}/firewall/rules/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    renderRules(data.rules);
+  } catch (e) {}
+}
+
+function renderRules(rules) {
+  const el = document.getElementById('ruleList');
+
+  if (!rules.length) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">📋</div>No rules defined yet.</div>`;
+    return;
+  }
+
+  el.innerHTML = rules.map(r => `
+    <div class="rule-item">
+      <span class="rule-priority">#${r.priority}</span>
+      <span class="badge ${r.action === 'allow' ? 'badge-allow' : 'badge-deny'}">${r.action.toUpperCase()}</span>
+      <span class="rule-details">
+        IP: <span>${r.ip}</span> &nbsp;|&nbsp;
+        Port: <span>${r.port}</span> &nbsp;|&nbsp;
+        Proto: <span>${r.protocol}</span>
+      </span>
+      <button class="rule-del" onclick="deleteRule(${r.id})">✕ DEL</button>
+    </div>
+  `).join('');
+}
+
+// Load rules on start
+(async () => {
+  try {
+    const res = await fetch(`${API}/firewall/rules`);
+    const data = await res.json();
+    renderRules(data.rules);
+  } catch (e) {}
+})();
+
+// Simulation
+function loadScanIntoSim() {
+  if (!lastScanResults.length) {
+    showError('simError', '⚠ No scan results loaded. Run a scan first in the Port Scanner tab.');
+    return;
+  }
+
+  simPackets = lastScanResults.map(r => ({
+    ip: r.ip,
+    port: r.port,
+    protocol: r.protocol,
+    service: r.service
+  }));
+
+  clearEl('simError');
+
+  document.getElementById('simResults').innerHTML =
+    `<div class="hint">✅ Loaded <b style="color:var(--primary)">${simPackets.length}</b> packets from scan results. Click <b>Run Simulation</b> to apply firewall rules.</div>`;
+}
+
+async function runSimulation() {
+  clearEl('simError');
+
+  if (!simPackets.length) {
+    showError('simError', '⚠ No packets loaded. Click "Load Scan Results" first.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/firewall/simulate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packets: simPackets })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok || data.error) {
+      showError('simError', '⚠ ' + data.error);
+      return;
+    }
+
+    renderSimResults(data);
+    drawFlowDiagram(data.summary, data.results);
+
+  } catch (e) {
+    showError('simError', '⚠ Cannot connect to Flask server.');
+  }
+}
+
+function renderSimResults(data) {
+  const rows = data.results.map(r => `
+    <tr>
+      <td style="font-family:'Share Tech Mono',monospace">${r.ip}</td>
+      <td style="font-family:'Share Tech Mono',monospace">${r.port}</td>
+      <td>${r.protocol}</td>
+      <td>${r.service}</td>
+      <td><span class="badge badge-${r.verdict.toLowerCase()}">${r.verdict}</span></td>
+      <td style="font-family:'Share Tech Mono',monospace;font-size:.75rem;color:var(--muted)">
+        ${r.matched_rule ? `Rule #${r.matched_rule.priority} (${r.matched_rule.ip}:${r.matched_rule.port})` : 'Default'}
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('simResults').innerHTML = `
+    <div class="summary-row">
+      <div class="summary-card"><div class="num">${data.summary.total}</div><div class="lbl">TOTAL</div></div>
+      <div class="summary-card"><div class="num" style="color:var(--green)">${data.summary.allowed}</div><div class="lbl">ALLOWED</div></div>
+      <div class="summary-card"><div class="num" style="color:var(--red)">${data.summary.blocked}</div><div class="lbl">BLOCKED</div></div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:16px">
+      <table>
+        <thead>
+          <tr>
+            <th>IP</th>
+            <th>Port</th>
+            <th>Protocol</th>
+            <th>Service</th>
+            <th>Verdict</th>
+            <th>Matched Rule</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function drawFlowDiagram(summary, results) {
+  const canvas = document.getElementById('flowCanvas');
+  canvas.style.display = 'block';
+
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 900;
+
+  canvas.width = W;
+  canvas.height = 320;
+
+  ctx.clearRect(0, 0, W, 320);
+
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, 320);
+
+  const total = summary.total || 1;
+  const allowed = summary.allowed;
+  const blocked = summary.blocked;
+
+  const drawNode = (x, y, label, sub, color, icon) => {
+    ctx.save();
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.roundRect(x - 72, y - 38, 144, 76, 14);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = color + '16';
+    ctx.beginPath();
+    ctx.roundRect(x - 72, y - 38, 144, 76, 14);
+    ctx.fill();
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 22px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(icon, x, y - 7);
+
+    ctx.fillStyle = color;
+    ctx.font = '700 13px Orbitron, monospace';
+    ctx.fillText(label, x, y + 14);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '11px Share Tech Mono, monospace';
+    ctx.fillText(sub, x, y + 31);
+  };
+
+  const drawArrow = (x1, y1, x2, y2, color, label) => {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 7;
+    ctx.setLineDash([6, 4]);
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.restore();
+
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 7;
+    ctx.translate(x2, y2);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-10, -5);
+    ctx.lineTo(-10, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    if (label) {
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+
+      ctx.fillStyle = color;
+      ctx.font = '700 11px Share Tech Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, mx, my - 8);
+    }
+  };
+
+  const cx = W / 2;
+
+  drawNode(cx, 60, 'NETWORK', 'Incoming Traffic', '#0284c7', '🌐');
+  drawNode(cx, 168, 'FIREWALL', `${total} packets`, '#ca8a04', '🔥');
+  drawNode(cx - 180, 276, 'ALLOWED', `${allowed} pkts (${Math.round(allowed / total * 100)}%)`, '#16a34a', '✅');
+  drawNode(cx + 180, 276, 'BLOCKED', `${blocked} pkts (${Math.round(blocked / total * 100)}%)`, '#dc2626', '🚫');
+
+  drawArrow(cx, 96, cx, 132, '#0284c7', `${total} packets`);
+  drawArrow(cx - 30, 204, cx - 150, 240, '#16a34a', 'ALLOW');
+  drawArrow(cx + 30, 204, cx + 150, 240, '#dc2626', 'DENY');
+}
+
+// Utils
+function showError(id, msg) {
+  document.getElementById(id).innerHTML = `<div class="error-box">${msg}</div>`;
+}
+
+function clearEl(id) {
+  document.getElementById(id).innerHTML = '';
+}
+</script>
+
+</body>
+</html>
